@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<div class="card narrow center">
+  <p class="error-code">{{ code }}</p>
+  <h1>{{ title }}</h1>
+  <p class="sub">{{ message }}</p>
+  <a class="btn secondary" href="{{ url_for('docs.index') }}">Back to documents</a>
+</div>
+{% endblock %}

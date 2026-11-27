@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Admin · Storage integrity{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Storage integrity scan</h1><p class="sub">Checks every stored version's ciphertext hash and Ed25519 signature. No document key is used: the administrator can detect tampering without being able to read content.</p></div></div>
+{% include "admin/_nav.html" %}
+{% if not bad %}
+<div class="big-status ok"><span class="icon">✔</span> {{ results|length }} stored version(s) checked; none were modified outside the application.</div>
+{% else %}
+<div class="big-status bad"><span class="icon">✖</span> {{ bad|length }} of {{ results|length }} stored version(s) failed verification.</div>
+{% endif %}
+<div class="card">
+  <table>
+    <thead><tr><th>Document ID</th><th>Owner</th><th>Ver.</th><th>Blob</th><th>SHA-256</th><th>Signature</th><th>Key pinned</th><th>Issues</th></tr></thead>
+    <tbody>
+    {% for r in results %}
+      <tr>
+        <td class="mono" title="{{ r.doc_id }}">{{ r.doc_id|short(13) }}…</td>
+        <td>{{ r.owner }}</td>
+        <td>v{{ r.version }}</td>
+        {% for flag in [r.blob_present, r.hash_ok, r.signature_ok, r.key_pinned] %}
+          <td>{% if flag %}<span class="yes">✔</span>{% else %}<span class="no">✖</span>{% endif %}</td>
+        {% endfor %}
+        <td class="small">{{ r.issues|join('; ') if r.issues else '—' }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Preview · {{ meta.title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ meta.title }}</h1><p class="sub">Version {{ version }} · decrypted in memory after hash, signature and AES-GCM checks passed · role <span class="badge {{ role }}">{{ role }}</span></p></div>
+  <a class="btn secondary" href="{{ url_for('docs.detail', doc_id=doc.id) }}">Back</a>
+</div>
+<pre class="preview">{{ text }}</pre>
+{% if truncated %}<p class="hint">Preview truncated at 256 KB. Download the file to see all of it.</p>{% endif %}
+{% endblock %}

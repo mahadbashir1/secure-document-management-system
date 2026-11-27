@@ -1,0 +1,41 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.1.1, pluggy-1.6.0 -- /usr/local/bin/python3
+cachedir: .pytest_cache
+rootdir: .
+plugins: platformdirs-4.13.5, anyio-4.15.1
+collecting ... collected 32 items
+
+tests/test_scenarios.py::test_s1_unauthorized_document_access PASSED     [  3%]
+tests/test_scenarios.py::test_s1_admin_has_no_implicit_read_access PASSED [  6%]
+tests/test_scenarios.py::test_s2_identifier_manipulation PASSED          [  9%]
+tests/test_scenarios.py::test_s3_storage_exposure PASSED                 [ 12%]
+tests/test_scenarios.py::test_s4_document_modified_on_disk PASSED        [ 15%]
+tests/test_scenarios.py::test_s4_hash_updated_by_attacker_still_detected PASSED [ 18%]
+tests/test_scenarios.py::test_s4_blob_swap_between_documents_detected PASSED [ 21%]
+tests/test_scenarios.py::test_s5_privilege_misuse PASSED                 [ 25%]
+tests/test_scenarios.py::test_s6_permission_revocation PASSED            [ 28%]
+tests/test_scenarios.py::test_s6_expired_share_is_refused_and_rekeyed PASSED [ 31%]
+tests/test_scenarios.py::test_s7_audit_update_and_delete_blocked_by_database PASSED [ 34%]
+tests/test_scenarios.py::test_s7_audit_edit_detected_after_trigger_bypass PASSED [ 37%]
+tests/test_scenarios.py::test_s7_attacker_recomputes_hashes_without_key PASSED [ 40%]
+tests/test_scenarios.py::test_s7_audit_row_deletion_and_truncation_detected PASSED [ 43%]
+tests/test_scenarios.py::test_s7_admin_ui_reports_tampering PASSED       [ 46%]
+tests/test_security_controls.py::test_password_hash_is_argon2id_and_keys_are_wrapped PASSED [ 50%]
+tests/test_security_controls.py::test_generic_login_error_no_user_enumeration PASSED [ 53%]
+tests/test_security_controls.py::test_account_lockout_after_repeated_failures PASSED [ 56%]
+tests/test_security_controls.py::test_csrf_token_required PASSED         [ 59%]
+tests/test_security_controls.py::test_session_cookie_flags_and_logout PASSED [ 62%]
+tests/test_security_controls.py::test_disabled_account_sessions_terminated PASSED [ 65%]
+tests/test_security_controls.py::test_password_change_rewraps_keys_and_keeps_access PASSED [ 68%]
+tests/test_security_controls.py::test_recovery_code_restores_access PASSED [ 71%]
+tests/test_security_controls.py::test_weak_passwords_rejected PASSED     [ 75%]
+tests/test_security_controls.py::test_security_headers PASSED            [ 78%]
+tests/test_security_controls.py::test_download_headers_force_attachment PASSED [ 81%]
+tests/test_security_controls.py::test_open_redirect_blocked PASSED       [ 84%]
+tests/test_security_controls.py::test_editor_version_signed_by_editor_and_verified PASSED [ 87%]
+tests/test_security_controls.py::test_delete_crypto_shreds PASSED        [ 90%]
+tests/test_security_controls.py::test_audit_never_contains_secrets PASSED [ 93%]
+tests/test_security_controls.py::test_crypto_primitives_roundtrip PASSED [ 96%]
+tests/test_security_controls.py::test_concurrent_audit_chain_stays_valid PASSED [100%]
+
+============================== 32 passed in 4.40s ==============================

@@ -1,0 +1,32 @@
+digraph T {
+  graph [rankdir=TB, fontname="DejaVu Sans", fontsize=12, pad=0.3, nodesep=0.5, ranksep=0.55, bgcolor="white"];
+  node  [fontname="DejaVu Sans", fontsize=13, style="filled", fillcolor="white", color="#44526a"];
+  edge  [fontname="DejaVu Sans", fontsize=11, color="#44526a", arrowsize=0.7];
+
+  subgraph cluster_ext { label="TB1  Internet / client devices"; style="dashed,rounded"; color="#b42318"; fontcolor="#b42318";
+    u  [label="Legitimate user", shape=box, style="rounded,filled", fillcolor="#fff5f4"];
+    a1 [label="External attacker\n(guessing, CSRF, IDOR)", shape=box, style="rounded,filled", fillcolor="#fde8e6"];
+    a2 [label="Malicious insider\n(authenticated user)", shape=box, style="rounded,filled", fillcolor="#fde8e6"];
+  }
+  subgraph cluster_srv { label="TB2  Application process"; style="rounded"; color="#0f6e66"; fontcolor="#0f6e66";
+    p1 [label="P1 Authenticate", shape=ellipse, fillcolor="#eef7f6"];
+    p2 [label="P2 Authorize every request", shape=ellipse, fillcolor="#eef7f6"];
+    p3 [label="P3 Encrypt / decrypt / sign", shape=ellipse, fillcolor="#eef7f6"];
+    p4 [label="P4 Audit + detect", shape=ellipse, fillcolor="#eef7f6"];
+  }
+  subgraph cluster_data { label="TB3  Storage (DB + blobs, backups)"; style="rounded"; color="#5b3fb0"; fontcolor="#5b3fb0";
+    d1 [label="D1 users / ACL /\nwrapped keys", shape=cylinder, fillcolor="#f4f3ff"];
+    d2 [label="D2 ciphertext blobs", shape=cylinder, fillcolor="#f4f3ff"];
+    d3 [label="D3 audit_log", shape=cylinder, fillcolor="#f4f3ff"];
+    a3 [label="Storage / backup thief\nor rogue DBA", shape=box, style="rounded,filled", fillcolor="#fde8e6"];
+  }
+  subgraph cluster_sec { label="TB4  Server secrets"; style="rounded"; color="#9a4b00"; fontcolor="#9a4b00";
+    k1 [label="K1 pepper, audit HMAC key,\naudit anchor", shape=note, fillcolor="#fff8eb"];
+  }
+  u -> p1 [label="credentials"]; a1 -> p1 [label="password guessing", color="#b42318", fontcolor="#b42318"];
+  a2 -> p2 [label="forged ids / roles", color="#b42318", fontcolor="#b42318"];
+  p1 -> p2; p2 -> p3; p2 -> p4; p3 -> p4;
+  p3 -> d1; p3 -> d2; p4 -> d3; p2 -> d1;
+  p3 -> k1 [style=dashed]; p4 -> k1 [style=dashed];
+  a3 -> d1 [color="#b42318"]; a3 -> d2 [label="read / modify", color="#b42318", fontcolor="#b42318"]; a3 -> d3 [color="#b42318"];
+}

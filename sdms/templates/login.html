@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>Sign in</h1>
+  <p class="sub">Your password unlocks your private keys for this session only.</p>
+  {% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+  <form method="post" action="{{ url_for('auth.login') }}" autocomplete="on">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="next" value="{{ next or '' }}">
+    <label for="username">Username</label>
+    <input id="username" name="username" type="text" value="{{ username or '' }}" required autofocus autocomplete="username">
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" required autocomplete="current-password">
+    <button class="btn block" type="submit">Sign in</button>
+  </form>
+  <p class="small muted mt">No account? <a href="{{ url_for('auth.register') }}">Register</a> · Forgot password? <a href="{{ url_for('auth.recover') }}">Use your recovery code</a></p>
+</div>
+{% endblock %}

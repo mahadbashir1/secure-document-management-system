@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}SDMS{% endblock %} · Secure Document Management</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="{{ url_for('docs.index') }}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      SDMS <span>Secure Document Management</span>
+    </a>
+    {% if g.user %}
+    <nav>
+      <a href="{{ url_for('docs.dashboard') }}" class="{{ 'active' if request.endpoint == 'docs.dashboard' }}">Documents</a>
+      <a href="{{ url_for('docs.upload') }}" class="{{ 'active' if request.endpoint == 'docs.upload' }}">Upload</a>
+      {% if g.user.system_role == 'admin' %}
+      <a href="{{ url_for('admin.users') }}" class="{{ 'active' if request.blueprint == 'admin' }}">Admin</a>
+      {% endif %}
+      <a href="{{ url_for('auth.account') }}" class="{{ 'active' if request.endpoint == 'auth.account' }}">Account</a>
+      <span class="who">{{ g.user.username }} <span class="badge {{ g.user.system_role }}">{{ g.user.system_role }}</span></span>
+      <form method="post" action="{{ url_for('auth.logout') }}" class="inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="linklike" type="submit">Sign out</button>
+      </form>
+    </nav>
+    {% endif %}
+  </div>
+</header>
+<main class="wrap">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      <div class="flash {{ category }}">{{ message }}</div>
+    {% endfor %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="wrap footer">CS3002 Information Security · Semester Project · FAST-NUCES Chiniot–Faisalabad · Group 23F3011 / 23F3040 / 23F3096</footer>
+</body>
+</html>

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Admin · Verify audit chain{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Audit chain verification</h1><p class="sub">Every record's HMAC is recomputed with the server audit key and linked to its predecessor; the head is compared with the external anchor.</p></div></div>
+{% include "admin/_nav.html" %}
+{% if report.ok %}
+<div class="big-status ok"><span class="icon">✔</span> Audit trail intact: {{ report.records }} record(s), chain unbroken, anchor {{ report.anchor }}.</div>
+{% else %}
+<div class="big-status bad"><span class="icon">✖</span> Audit trail TAMPERED: {{ report.problems|length }} problem(s) found. Anchor: {{ report.anchor }}.</div>
+{% endif %}
+<div class="card">
+  <dl class="meta">
+    <dt>Records checked</dt><dd>{{ report.records }}</dd>
+    <dt>Head sequence</dt><dd>#{{ report.head_seq }}</dd>
+    <dt>External anchor</dt><dd>{{ report.anchor }}</dd>
+  </dl>
+</div>
+{% if report.problems %}
+<div class="card">
+  <h2>Problems</h2>
+  <table>
+    <thead><tr><th>Record</th><th>Issue</th></tr></thead>
+    <tbody>
+    {% for p in report.problems %}<tr><td class="mono">#{{ p.seq }}</td><td>{{ p.issue }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}

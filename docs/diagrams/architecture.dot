@@ -1,0 +1,42 @@
+digraph G {
+  graph [rankdir=TB, fontname="DejaVu Sans", fontsize=14, nodesep=0.35, ranksep=0.5, pad=0.25, bgcolor="white", newrank=true];
+  node  [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=13, fillcolor="#ffffff", color="#5b6b82", penwidth=1.2, margin="0.15,0.08"];
+  edge  [fontname="DejaVu Sans", fontsize=11, color="#44526a", arrowsize=0.7];
+
+  subgraph cluster_client { label="Client zone (untrusted)"; style="rounded,dashed"; color="#b42318"; fontcolor="#b42318";
+    browser [label="Web browser  (owner / editor / viewer / admin)", fillcolor="#fff5f4"];
+  }
+  subgraph cluster_app { label="Application server (trusted at runtime)"; style="rounded"; color="#0f6e66"; fontcolor="#0f6e66";
+    web   [label="Flask web layer\nCSRF · security headers", fillcolor="#eef7f6"];
+    auth  [label="Authentication\nArgon2id · lockout", fillcolor="#eef7f6"];
+    pdp   [label="Authorization (PDP)\nauthorize() on every request", fillcolor="#eef7f6"];
+    admin [label="Admin console\n(no document keys)", fillcolor="#eef7f6"];
+    sess  [label="Session store (memory)\nunlocked private keys", fillcolor="#fff8eb"];
+    docs  [label="Document service\nupload · share · revoke\nrotate · delete · verify", fillcolor="#eef7f6"];
+    aud   [label="Audit module\nHMAC chain · alerts", fillcolor="#eef7f6"];
+    crypt [label="Crypto module\nAES-256-GCM · sealed box\nEd25519 · HKDF", fillcolor="#eef4ff"];
+    {rank=same; auth; pdp; admin;}
+    {rank=same; sess; docs; aud;}
+  }
+  subgraph cluster_store { label="Storage zone (assume it can be stolen)"; style="rounded"; color="#5b3fb0"; fontcolor="#5b3fb0";
+    db    [label="SQLite database\nusers · wrapped keys · ACL\nencrypted metadata · audit_log", shape=cylinder, fillcolor="#f4f3ff"];
+    blobs [label="Blob store\nAES-GCM ciphertext\nrandom names", shape=folder, fillcolor="#f4f3ff"];
+  }
+  subgraph cluster_keys { label="Secrets zone (KMS in production)"; style="rounded"; color="#9a4b00"; fontcolor="#9a4b00";
+    keys  [label="Key directory\npepper · audit HMAC key\naudit anchor", shape=note, fillcolor="#fff8eb"];
+  }
+  {rank=same; db; blobs; keys;}
+
+  browser -> web [label=" HTTPS · HttpOnly SameSite\n cookie + CSRF token", dir=both];
+  web -> auth; web -> pdp; web -> admin;
+  auth -> sess [label=" unlock keys"];
+  pdp -> docs [label=" allowed"];
+  sess -> docs [style=dashed, label=" keys"];
+  docs -> crypt; pdp -> aud [label=" denials"]; docs -> aud; admin -> aud;
+  docs -> blobs [label=" ciphertext"];
+  crypt -> db [style=invis];
+  docs -> db [label=" rows"];
+  aud -> db [label=" append"];
+  aud -> keys [label=" HMAC key, anchor"];
+  crypt -> keys [style=dashed, label=" pepper"];
+}

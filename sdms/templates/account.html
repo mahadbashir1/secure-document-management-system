@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Account{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Account</h1><p class="sub">Identity, keys and password for {{ g.user.username }}.</p></div></div>
+<div class="grid">
+  <div class="card">
+    <h2>Change password</h2>
+    {% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+    <form method="post" action="{{ url_for('auth.account') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="current_password">Current password</label>
+      <input id="current_password" name="current_password" type="password" required autocomplete="current-password">
+      <label for="new_password">New password</label>
+      <input id="new_password" name="new_password" type="password" required minlength="10" autocomplete="new-password">
+      <label for="confirm">Confirm new password</label>
+      <input id="confirm" name="confirm" type="password" required minlength="10" autocomplete="new-password">
+      <button class="btn mt" type="submit">Change password</button>
+    </form>
+    <p class="hint">Your private keys are re-encrypted under a key derived from the new password. Every other session you have open is signed out.</p>
+  </div>
+  <div class="card">
+    <h2>Your public keys</h2>
+    <dl class="meta">
+      <dt>System role</dt><dd><span class="badge {{ g.user.system_role }}">{{ g.user.system_role }}</span></dd>
+      <dt>Encryption (X25519)</dt><dd class="mono">{{ enc_fp }}</dd>
+      <dt>Signing (Ed25519)</dt><dd class="mono">{{ sign_fp }}</dd>
+      <dt>Member since</dt><dd>{{ g.user.created_at|dt }}</dd>
+      <dt>Last sign-in</dt><dd>{{ g.user.last_login_at|dt }}</dd>
+    </dl>
+    <p class="hint">Fingerprints are the first 128 bits of SHA-256 over the public key. The signing-key fingerprint is also recorded in the tamper-evident audit log at registration.</p>
+  </div>
+</div>
+{% endblock %}

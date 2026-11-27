@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Account recovery{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>Recover your account</h1>
+  <p class="sub">The recovery code decrypts a second copy of your private keys, so a new password can be set without losing documents.</p>
+  {% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+  <form method="post" action="{{ url_for('auth.recover') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="username">Username</label>
+    <input id="username" name="username" type="text" value="{{ username or '' }}" required>
+    <label for="recovery_code">Recovery code</label>
+    <input id="recovery_code" name="recovery_code" type="text" required class="mono" autocomplete="off">
+    <label for="new_password">New password</label>
+    <input id="new_password" name="new_password" type="password" required minlength="10" autocomplete="new-password">
+    <label for="confirm">Confirm new password</label>
+    <input id="confirm" name="confirm" type="password" required minlength="10" autocomplete="new-password">
+    <button class="btn block" type="submit">Reset password</button>
+  </form>
+</div>
+{% endblock %}

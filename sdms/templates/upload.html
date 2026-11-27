@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Upload{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Upload a document</h1><p class="sub">Maximum size 10 MB.</p></div></div>
+<div class="grid">
+  <div class="card">
+    {% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+    <form method="post" action="{{ url_for('docs.upload') }}" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="file">File</label>
+      <input id="file" name="file" type="file" required>
+      <label for="title">Title <span class="muted">(optional)</span></label>
+      <input id="title" name="title" type="text" maxlength="120" placeholder="Defaults to the file name">
+      <label for="description">Description <span class="muted">(optional, stored encrypted)</span></label>
+      <textarea id="description" name="description" maxlength="500"></textarea>
+      <button class="btn mt" type="submit">Encrypt and upload</button>
+    </form>
+  </div>
+  <div class="card">
+    <h2>What happens on upload</h2>
+    <ol class="small">
+      <li>A fresh 256-bit document key (DEK) is generated.</li>
+      <li>The file is encrypted with AES-256-GCM; the ciphertext is bound to this document, version and key generation.</li>
+      <li>The ciphertext is written to the blob store under a random name.</li>
+      <li>You sign the version manifest (document id, version, ciphertext SHA-256) with your Ed25519 key.</li>
+      <li>The DEK is wrapped to your X25519 public key. Only wrapped keys are stored.</li>
+      <li>The upload is written to the HMAC-chained audit log.</li>
+    </ol>
+  </div>
+</div>
+{% endblock %}

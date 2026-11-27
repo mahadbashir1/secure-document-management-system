@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Admin · Users{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Administration</h1><p class="sub">Administrators manage accounts and investigate the audit trail. They hold no document keys, so they cannot read documents unless an owner shares one with them.</p></div></div>
+{% include "admin/_nav.html" %}
+<div class="card">
+  <h2>Users <span class="muted small">· {{ active_sessions }} active session(s) on the server</span></h2>
+  <table>
+    <thead><tr><th>Username</th><th>Role</th><th>Status</th><th>Docs owned</th><th>Last sign-in</th><th>Actions</th></tr></thead>
+    <tbody>
+    {% for u in users %}
+      <tr>
+        <td>{{ u.username }}{% if u.id == g.user.id %} <span class="muted small">(you)</span>{% endif %}</td>
+        <td><span class="badge {{ u.system_role }}">{{ u.system_role }}</span></td>
+        <td>
+          {% if not u.is_active %}<span class="badge bad">disabled</span>
+          {% elif u.locked_until and u.locked_until > now %}<span class="badge medium">locked until {{ u.locked_until|dt }}</span>
+          {% else %}<span class="badge ok">active</span>{% endif %}
+        </td>
+        <td>{{ u.owned }}</td>
+        <td class="nowrap">{{ u.last_login_at|dt }}</td>
+        <td>
+          <div class="actions">
+          {% if u.id != g.user.id %}
+            <form method="post" action="{{ url_for('admin.toggle_active', user_id=u.id) }}" class="inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn small {{ 'danger' if u.is_active else 'secondary' }}" type="submit">{{ 'Disable' if u.is_active else 'Enable' }}</button>
+            </form>
+          {% endif %}
+            <form method="post" action="{{ url_for('admin.change_role', user_id=u.id) }}" class="inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="role" value="{{ 'user' if u.system_role == 'admin' else 'admin' }}">
+              <button class="btn small secondary" type="submit">{{ 'Make user' if u.system_role == 'admin' else 'Make admin' }}</button>
+            </form>
+            {% if u.locked_until and u.locked_until > now %}
+            <form method="post" action="{{ url_for('admin.unlock', user_id=u.id) }}" class="inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn small secondary" type="submit">Unlock</button>
+            </form>
+            {% endif %}
+          </div>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

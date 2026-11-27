@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Admin · Audit log{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Audit log</h1><p class="sub">Append-only, HMAC-chained. Passwords, keys and document contents are never recorded.</p></div>
+  <a class="btn secondary" href="{{ url_for('admin.audit_export') }}">Export JSONL</a>
+</div>
+{% include "admin/_nav.html" %}
+<div class="card">
+  <form method="get" action="{{ url_for('admin.audit_log') }}">
+    <div class="row">
+      <div><label for="f_actor">User</label><input id="f_actor" name="actor" type="text" value="{{ filters.actor }}"></div>
+      <div><label for="f_action">Action</label>
+        <select id="f_action" name="action"><option value="">any</option>
+          {% for a in actions %}<option value="{{ a }}" {{ 'selected' if a == filters.action }}>{{ a }}</option>{% endfor %}
+        </select></div>
+      <div><label for="f_outcome">Outcome</label>
+        <select id="f_outcome" name="outcome"><option value="">any</option>
+          {% for o in ['success', 'denied', 'failure', 'alert'] %}<option value="{{ o }}" {{ 'selected' if o == filters.outcome }}>{{ o }}</option>{% endfor %}
+        </select></div>
+      <div><label for="f_target">Target ID</label><input id="f_target" name="target" type="text" value="{{ filters.target }}" class="mono"></div>
+      <div><button class="btn" type="submit">Filter</button></div>
+    </div>
+  </form>
+</div>
+<div class="card">
+  {% if rows %}
+  <table>
+    <thead><tr><th>#</th><th>Time (UTC)</th><th>User</th><th>Action</th><th>Outcome</th><th>Target</th><th>IP</th><th>Details</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td class="mono">{{ r.seq }}</td>
+        <td class="nowrap small">{{ r.ts|dt }}</td>
+        <td>{{ r.actor_name or '—' }}</td>
+        <td class="mono">{{ r.action }}</td>
+        <td><span class="badge {{ r.outcome }}">{{ r.outcome }}</span></td>
+        <td class="mono" title="{{ r.target_id or '' }}">{{ r.target_type or '' }}{% if r.target_id %}:{{ r.target_id|short }}{% endif %}</td>
+        <td class="mono small">{{ r.ip or '' }}</td>
+        <td class="mono small details-cell">{{ r.details if r.details != '{}' else '' }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <div class="actions mt">
+    {% if page > 1 %}<a class="btn secondary small" href="{{ url_for('admin.audit_log', page=page-1, **filters) }}">Newer</a>{% endif %}
+    {% if rows|length == 100 %}<a class="btn secondary small" href="{{ url_for('admin.audit_log', page=page+1, **filters) }}">Older</a>{% endif %}
+  </div>
+  {% else %}<p class="empty">No matching records.</p>{% endif %}
+</div>
+{% endblock %}

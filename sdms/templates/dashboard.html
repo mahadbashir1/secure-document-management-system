@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Documents{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Documents</h1><p class="sub">Titles and file names are decrypted with your keys; the server stores them encrypted.</p></div>
+  <a class="btn" href="{{ url_for('docs.upload') }}">Upload document</a>
+</div>
+
+<div class="card">
+  <h2>My documents</h2>
+  {% if owned %}
+  <table>
+    <thead><tr><th>Title</th><th>File</th><th>Size</th><th>Version</th><th>Shared with</th><th>Updated</th></tr></thead>
+    <tbody>
+    {% for item in owned %}
+      <tr>
+        <td><a href="{{ url_for('docs.detail', doc_id=item.doc.id) }}">{{ item.meta.title }}</a></td>
+        <td class="mono">{{ item.meta.filename }}</td>
+        <td class="nowrap">{{ item.meta.size|filesize }}</td>
+        <td>v{{ item.doc.current_version }}</td>
+        <td>{% if item.shares %}{{ item.shares }} user{{ 's' if item.shares != 1 }}{% else %}<span class="muted">only you</span>{% endif %}</td>
+        <td class="nowrap">{{ item.doc.updated_at|dt }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="empty">You have not uploaded any documents yet.</p>{% endif %}
+</div>
+
+<div class="card">
+  <h2>Shared with me</h2>
+  {% if shared %}
+  <table>
+    <thead><tr><th>Title</th><th>Owner</th><th>Your role</th><th>Expires</th><th>Updated</th></tr></thead>
+    <tbody>
+    {% for item in shared %}
+      <tr>
+        <td><a href="{{ url_for('docs.detail', doc_id=item.doc.id) }}">{{ item.meta.title }}</a></td>
+        <td>{{ item.doc.owner_name }}</td>
+        <td><span class="badge {{ item.role }}">{{ item.role }}</span></td>
+        <td class="nowrap">{{ item.expires_at|dt if item.expires_at else 'never' }}</td>
+        <td class="nowrap">{{ item.doc.updated_at|dt }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="empty">Nothing has been shared with you.</p>{% endif %}
+</div>
+{% endblock %}

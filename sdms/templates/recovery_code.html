@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Recovery code{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>{{ 'Password reset' if recovered else 'Account created' }}</h1>
+  <p class="sub">Save this recovery code for <strong>{{ username }}</strong> somewhere safe and offline. It is shown only once.</p>
+  <div class="code-box">{{ code }}</div>
+  <div class="notice">There is no administrator back door. If you lose both your password and this code, documents that only you hold cannot be recovered. That is deliberate: nobody else can decrypt them either.</div>
+  {% if recovered %}<p class="small muted">Your previous recovery code no longer works.</p>{% endif %}
+  <a class="btn block" href="{{ url_for('auth.login') }}">Continue to sign in</a>
+</div>
+{% endblock %}

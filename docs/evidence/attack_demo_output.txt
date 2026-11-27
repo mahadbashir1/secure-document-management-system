@@ -1,0 +1,157 @@
+SDMS controlled security test - transcript
+Instance : http://127.0.0.1:45077  (temporary, data in /tmp/sdms-demo-lqf92hmm)
+KDF      : Argon2id t=3 m=65536 KiB p=4
+Setup    : test users admin, alice, bob, charlie, mallory registered.
+           alice uploaded 'Q3 salary bands' id=1fdef802-3af1-449d-958c-cd86bb361b16
+           shared with bob (viewer) and charlie (editor); mallory has no access.
+
+==============================================================================
+SCENARIO 1: Unauthorized document access
+==============================================================================
+Threat : an authenticated user with no grant tries to read someone else's document
+Asset  : confidentiality of alice's document
+Steps  :
+  - mallory GET /documents/<alice-doc> -> HTTP 404
+  - mallory GET /documents/<alice-doc>/download -> HTTP 404
+  - mallory GET /documents/<alice-doc>/preview -> HTTP 404
+  - mallory GET /documents/<alice-doc>/verify -> HTTP 404
+  - admin (system administrator) GET /documents/<alice-doc>/download -> HTTP 404
+    audit #16 mallory read denied {"reason":"no_permission","role":null}
+    audit #17 mallory download denied {"reason":"no_permission","role":null}
+    audit #18 mallory read denied {"reason":"no_permission","role":null}
+    audit #19 mallory verify denied {"reason":"no_permission","role":null}
+    audit #20 admin download denied {"reason":"no_permission","role":null}
+Expected: 404 for every request, no content, each attempt logged as 'denied'; admin also refused
+Actual  : status codes [404], content leaked=False, admin=404
+RESULT  : PASS - attack blocked/detected
+
+==============================================================================
+SCENARIO 2: Identifier manipulation (IDOR)
+==============================================================================
+Threat : a user edits the document id in a URL / form to reach another user's document
+Asset  : alice's document and its sharing settings
+Steps  :
+  - mallory downloads her OWN document /documents/6647b836-ed98-44a0-9df3-9a200e1482d3/download -> HTTP 200
+  - mallory swaps in alice's id /documents/1fdef802-3af1-449d-958c-cd86bb361b16/download -> HTTP 404
+  - mallory POST /documents/<alice-doc>/share (valid CSRF token) -> HTTP 404
+  - mallory POST /documents/<alice-doc>/delete (valid CSRF token) -> HTTP 404
+  - mallory POST /documents/<alice-doc>/rotate (valid CSRF token) -> HTTP 404
+  - mallory probes guessed / malformed ids ['1', '2', '00000000-0000-4000-8000-000000000000', '..%2f..%2fsdms.db', "x' OR '1'='1"] -> [404]
+  - alice re-downloads her document -> HTTP 200, intact=True
+Expected: own document 200; every manipulated id 404 (same reply as a non-existent id); no change
+Actual  : own=200, swapped=404, POSTs={'share': 404, 'delete': 404, 'rotate': 404}, probes all 404=True, alice copy intact=True
+RESULT  : PASS - attack blocked/detected
+
+==============================================================================
+SCENARIO 3: Storage exposure
+==============================================================================
+Threat : an attacker copies the database file and the blob directory (e.g. stolen backup)
+Asset  : document contents, file names, credentials, keys
+Steps  :
+  - copied sdms.db and 2 blob files (key directory NOT copied)
+  What the attacker CAN read:
+    users      : admin    role=admin hash=$argon2id$v=19$m=65536,t=3,p=4...
+    users      : alice    role=user  hash=$argon2id$v=19$m=65536,t=3,p=4...
+    users      : bob      role=user  hash=$argon2id$v=19$m=65536,t=3,p=4...
+    users      : charlie  role=user  hash=$argon2id$v=19$m=65536,t=3,p=4...
+    users      : mallory  role=user  hash=$argon2id$v=19$m=65536,t=3,p=4...
+    documents  : 1fdef802-3af1-449d-958c-cd86bb361b16 owner=alice v1 2026-11-27T08:41:53+00:00 enc_metadata=88A7FD49810D1773CD11EA87...
+    documents  : 6647b836-ed98-44a0-9df3-9a200e1482d3 owner=mallory v1 2026-11-27T08:41:53+00:00 enc_metadata=ECD10D073A593B3E0A97E043...
+    permissions: bob has viewer on a document (sharing graph is visible)
+    permissions: charlie has editor on a document (sharing graph is visible)
+  What the attacker CANNOT read:
+    blob 8c0eeb3ab024... first 32 bytes: 33eab1b82dfcd01e0248b57582a66c600c0859efe466be0d4ffac7c40f581a77
+    byte entropy: plaintext 4.95 bits/byte -> stored blobs 7.08 bits/byte (truly random data of the same length: 7.03)
+    plaintext search in DB + blobs: {'salary': False, 'q3-salary-bands.txt': False, 'Q3 salary bands': False, 'PKR 410,000': False}
+    offline guessing of alice's key bundle without the pepper, 3 guesses (incl. the real password): unlocked=False
+Expected: metadata visible (usernames, roles, ids, sizes, times, sharing graph); contents, titles, file names and private keys not recoverable
+Actual  : plaintext found=False, keys unlocked=False
+RESULT  : PASS - attack blocked/detected
+Limitation: an attacker who ALSO steals the key directory can run Argon2id-rate guessing against weak passwords; sizes, timestamps and the sharing graph leak regardless.
+
+==============================================================================
+SCENARIO 4: Document modification outside the application
+==============================================================================
+Threat : an attacker with file-system access alters a stored document
+Asset  : integrity of alice's document
+Steps  :
+  - flipped 1 bit at offset 40 of blob d574fec27687... directly on disk
+  - bob (authorised viewer) downloads -> HTTP 409; plaintext delivered=False
+  - alice runs Verify integrity -> Tampering detected
+  - admin storage scan (no keys) -> flags the version
+    audit #32 bob integrity_failure alert {"issues":["ciphertext SHA-256 does not match the recorded value (file modified outside the application)","AES-GCM authentication failed (content or binding altered)"],"version":1}
+  - attacker ALSO overwrites ct_sha256 in the database so the hash matches the altered file
+  - verify again -> signature invalid=True, AES-GCM tag failed=True
+  - original bytes and hash restored -> document verifies and downloads again: True
+Expected: download refused (409), verify reports tampering, admin scan flags it, alert logged; forging the stored hash is caught by the Ed25519 signature and the GCM tag
+Actual  : blocked=True, verify/scan detected=True, hash-forgery detected=True
+RESULT  : PASS - attack blocked/detected
+Limitation: detection, not prevention - the modified version is lost unless a backup exists.
+
+==============================================================================
+SCENARIO 5: Privilege misuse
+==============================================================================
+Threat : users attempt operations beyond their assigned roles
+Asset  : sharing settings, document existence, administrator functions
+Steps  :
+  - viewer bob -> share                -> HTTP 403
+  - viewer bob -> revoke               -> HTTP 403
+  - viewer bob -> delete               -> HTTP 403
+  - viewer bob -> rotate               -> HTTP 403
+  - viewer bob -> upload version       -> HTTP 403
+  - editor charlie -> share            -> HTTP 403
+  - editor charlie -> delete           -> HTTP 403
+  - user bob -> /admin/users           -> HTTP 403
+  - user bob -> make himself admin     -> HTTP 403
+  - editor charlie -> upload version   -> HTTP 302 (allowed for editors)
+Expected: every out-of-role request refused with 403 and logged; only the permitted operation succeeds
+Actual  : refused=9/9, bob role still 'user', editor upload=302
+RESULT  : PASS - attack blocked/detected
+
+==============================================================================
+SCENARIO 6: Access after permission revocation
+==============================================================================
+Threat : a previously authorised user keeps using the document after the owner revokes access
+Asset  : confidentiality of alice's document after revocation
+Steps  :
+  - bob downloads while authorised -> HTTP 200 (he now holds a local copy)
+  - malicious bob also extracts and keeps the document key (DEK) from his wrapped copy
+  - alice revokes bob -> key generation 1 -> 2; all versions re-encrypted
+  - bob, same still-open session, retries ['/', '/download', '/preview'] -> [404]
+  - bob tries his kept DEK on the newly stored ciphertext -> decrypts=False
+    audit #52 alice key_rotation success {"key_holders":2,"key_version":2,"reason":"revocation of bob","versions":2}
+    audit #55 bob read denied {"reason":"revoked","role":null}
+  - admin 'Suspicious activity' view flags the attempt -> True
+Expected: immediate 404 even in an existing session; document re-keyed so a retained key is useless; attempt logged with reason 'revoked' and raised as an alert
+Actual  : refused=True, re-keyed=True, old key works=False, alert=True
+RESULT  : PASS - attack blocked/detected
+Limitation: the plaintext bob downloaded before revocation stays with him; no system can recall it (would need DRM / watermarking / view-only access).
+
+==============================================================================
+SCENARIO 7: Audit tampering
+==============================================================================
+Threat : someone tries to change or remove audit records to hide activity
+Asset  : integrity and completeness of the audit trail
+Steps  :
+  - UPDATE audit_log SET actor_name='bob' WHERE seq=51 -> rejected: audit_log is append-only: UPDATE rejected
+  - DELETE FROM audit_log WHERE seq=51 -> rejected: audit_log is append-only: DELETE rejected
+  - attacker with raw DB access drops both triggers and rewrites record #51
+  - chain verification -> ok=False: #51 record content altered: HMAC mismatch
+  - attacker deletes record #48 -> #49 sequence gap: expected #48, found #49 (1 record(s) missing); #49 broken link: prev_hmac does not match the preceding record
+  - attacker deletes the two newest records -> truncation: anchor records #56 but the log ends at #54
+  - admin opens 'Verify audit chain' -> Audit trail TAMPERED
+Expected: direct UPDATE/DELETE rejected by triggers; after bypassing them, edits, deletions and truncation are each detected by the HMAC chain and the external anchor
+Actual  : triggers blocked=True, edit detected=True, deletion detected=True, truncation detected=True
+RESULT  : PASS - attack blocked/detected
+Limitation: tamper-EVIDENT, not tamper-proof. Someone holding the audit HMAC key and the anchor could rebuild the chain; production would stream records to a separate WORM/SIEM store.
+
+==============================================================================
+SUMMARY
+  PASS  1 Unauthorized access
+  PASS  2 Identifier manipulation
+  PASS  3 Storage exposure
+  PASS  4 Document modification
+  PASS  5 Privilege misuse
+  PASS  6 Permission revocation
+  PASS  7 Audit tampering
+==============================================================================

@@ -1,0 +1,46 @@
+digraph E {
+  graph [rankdir=TB, fontname="DejaVu Sans", pad=0.3, nodesep=0.4, ranksep=0.6, bgcolor="white"];
+  node  [shape=plain, fontname="DejaVu Sans", fontsize=12];
+  edge  [color="#5b6b82", arrowsize=0.7, fontname="DejaVu Sans", fontsize=9];
+  users [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="4" color="#5b6b82">
+    <tr><td bgcolor="#10213a"><font color="white"><b>users</b></font></td></tr>
+    <tr><td align="left">id (PK, UUID)</td></tr><tr><td align="left">username (unique)</td></tr>
+    <tr><td align="left">password_hash (Argon2id)</td></tr><tr><td align="left">kdf_salt</td></tr>
+    <tr><td align="left">enc_public_key · sign_public_key</td></tr>
+    <tr><td align="left" bgcolor="#f4f3ff">key_bundle_pw · key_bundle_recovery</td></tr>
+    <tr><td align="left">system_role · is_active</td></tr><tr><td align="left">failed_logins · locked_until</td></tr></table>>];
+  documents [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="4" color="#5b6b82">
+    <tr><td bgcolor="#10213a"><font color="white"><b>documents</b></font></td></tr>
+    <tr><td align="left">id (PK, UUID)</td></tr><tr><td align="left">owner_id (FK users)</td></tr>
+    <tr><td align="left" bgcolor="#f4f3ff">enc_metadata (title, file name, type)</td></tr>
+    <tr><td align="left">current_version · key_version</td></tr><tr><td align="left">rekey_pending · timestamps</td></tr></table>>];
+  versions [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="4" color="#5b6b82">
+    <tr><td bgcolor="#10213a"><font color="white"><b>document_versions</b></font></td></tr>
+    <tr><td align="left">doc_id + version (PK)</td></tr><tr><td align="left">blob_name (random)</td></tr>
+    <tr><td align="left">ct_sha256 · ct_size · key_version</td></tr>
+    <tr><td align="left">author_id · signer_id · signature</td></tr></table>>];
+  dkeys [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="4" color="#5b6b82">
+    <tr><td bgcolor="#10213a"><font color="white"><b>document_keys</b></font></td></tr>
+    <tr><td align="left">doc_id + user_id (PK)</td></tr><tr><td align="left" bgcolor="#f4f3ff">wrapped_dek (sealed box)</td></tr>
+    <tr><td align="left">key_version</td></tr></table>>];
+  perms [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="4" color="#5b6b82">
+    <tr><td bgcolor="#10213a"><font color="white"><b>permissions</b></font></td></tr>
+    <tr><td align="left">doc_id + user_id (PK)</td></tr><tr><td align="left">role (viewer | editor)</td></tr>
+    <tr><td align="left">granted_by · granted_at · expires_at</td></tr></table>>];
+  revoked [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="4" color="#5b6b82">
+    <tr><td bgcolor="#10213a"><font color="white"><b>revoked_grants</b></font></td></tr>
+    <tr><td align="left">doc_id · user_id · role</td></tr><tr><td align="left">revoked_at · revoked_by · reason</td></tr></table>>];
+  auditlog [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="4" color="#5b6b82">
+    <tr><td bgcolor="#10213a"><font color="white"><b>audit_log</b> (append-only)</font></td></tr>
+    <tr><td align="left">seq (PK) · ts · actor · action</td></tr><tr><td align="left">target · outcome · ip · details</td></tr>
+    <tr><td align="left" bgcolor="#fff8eb">prev_hmac · entry_hmac</td></tr></table>>];
+  blobs [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="4" color="#5b3fb0">
+    <tr><td bgcolor="#5b3fb0"><font color="white"><b>blob store (files)</b></font></td></tr>
+    <tr><td align="left">&lt;random 128-bit hex&gt;.bin</td></tr><tr><td align="left">nonce ‖ ciphertext ‖ GCM tag</td></tr></table>>];
+  users -> documents [label="owns 1:N"];
+  documents -> versions [label="1:N"];
+  documents -> dkeys [label="1:N"]; users -> dkeys [label="holds"];
+  documents -> perms [label="1:N"]; users -> perms [label="grantee"];
+  versions -> blobs [label="blob_name", style=dashed];
+  documents -> revoked [style=dotted]; users -> auditlog [label="actor", style=dotted];
+}

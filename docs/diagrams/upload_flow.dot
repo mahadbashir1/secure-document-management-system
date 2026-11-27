@@ -1,0 +1,14 @@
+digraph U {
+  graph [rankdir=TB, fontname="DejaVu Sans", pad=0.25, nodesep=0.3, ranksep=0.32, bgcolor="white"];
+  node  [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=13, fillcolor="white", color="#5b6b82", width=4.8];
+  edge  [color="#44526a", arrowsize=0.7];
+  u1 [label="Upload (multipart POST, CSRF token, 10 MB limit)", fillcolor="#fff5f4"];
+  u2 [label="DEK = 32 random bytes (CSPRNG)"];
+  u3 [label="ct = AES-256-GCM(DEK, file, nonce=96-bit random,\nAAD='sdms/v1/content/<doc>/v1/k1')"];
+  u4 [label="write ct to blobs/<random>.bin (0600, fsync, atomic rename)"];
+  u5 [label="sig = Ed25519(user sk, {doc, version, key_version, SHA-256(ct)})"];
+  u6 [label="enc_metadata = AES-GCM(DEK, {title, file name, type, size})"];
+  u7 [label="wrapped = SealedBox(user X25519 pk).encrypt(DEK)"];
+  u8 [label="One DB transaction: documents + document_versions +\ndocument_keys rows + audit 'upload' (HMAC-chained)", fillcolor="#e6f4f1"];
+  u1 -> u2 -> u3 -> u4 -> u5 -> u6 -> u7 -> u8;
+}

@@ -1,0 +1,21 @@
+# runtime data and secrets - never commit
+data/
+keys/
+*.db
+*.db-wal
+*.db-shm
+.env
+
+# python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+
+# editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

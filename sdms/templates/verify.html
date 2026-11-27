@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Integrity · {{ meta.title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Integrity verification</h1><p class="sub">{{ meta.title }} · <span class="mono">{{ doc.id }}</span></p></div>
+  <a class="btn secondary" href="{{ url_for('docs.detail', doc_id=doc.id) }}">Back</a>
+</div>
+{% if ok %}
+<div class="big-status ok"><span class="icon">✔</span> All {{ reports|length }} version(s) are intact: hashes match, signatures verify and AES-GCM authentication succeeds.</div>
+{% else %}
+<div class="big-status bad"><span class="icon">✖</span> Tampering detected. The affected version(s) will not be decrypted or delivered. A security alert was written to the audit log.</div>
+{% endif %}
+<div class="card">
+  <table>
+    <thead><tr><th>Version</th><th>Blob present</th><th>SHA-256 match</th><th>Ed25519 signature</th><th>Signer key pinned</th><th>AES-GCM tag</th><th>Signed by</th><th>Issues</th></tr></thead>
+    <tbody>
+    {% for r in reports %}
+      <tr>
+        <td>v{{ r.version }}</td>
+        {% for flag in [r.blob_present, r.hash_ok, r.signature_ok, r.key_pinned, r.aead_ok] %}
+          <td>{% if flag is none %}<span class="na">n/a</span>{% elif flag %}<span class="yes">✔</span>{% else %}<span class="no">✖</span>{% endif %}</td>
+        {% endfor %}
+        <td>{{ r.signer }}</td>
+        <td class="small">{{ r.issues|join('; ') if r.issues else '—' }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+<div class="card small muted">
+  <strong>What each check means.</strong> SHA-256 compares the stored ciphertext with the hash recorded at upload. The Ed25519 signature proves the recorded hash came from the signer's private key. "Key pinned" checks the signer's public key against the fingerprint written into the HMAC-protected audit log at registration. The AES-GCM tag authenticates the content and its binding to this document, version and key generation.
+</div>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Admin · Suspicious activity{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Suspicious activity</h1><p class="sub">Rule-based detection over the audit trail for the last {{ window }} minutes. Each alert links to the audit records that triggered it.</p></div></div>
+{% include "admin/_nav.html" %}
+<div class="card">
+  {% if alerts %}
+  <table>
+    <thead><tr><th>Severity</th><th>Rule</th><th>User</th><th>Count</th><th>Evidence (audit #)</th></tr></thead>
+    <tbody>
+    {% for a in alerts %}
+      <tr>
+        <td><span class="badge {{ a.severity }}">{{ a.severity }}</span></td>
+        <td>{{ a.rule }}</td>
+        <td>{{ a.who }}</td>
+        <td>{{ a.count }}</td>
+        <td class="mono small">{% for s in a.evidence[:12] %}#{{ s }}{{ ', ' if not loop.last }}{% endfor %}{% if a.evidence|length > 12 %} …{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p class="empty">No suspicious activity in this window.</p>{% endif %}
+</div>
+<div class="card small muted">
+  <strong>Rules.</strong> 3+ failed logins for one username · 3+ authorization denials by one user (ID probing) · any access attempt after a revocation · any integrity or account-lock alert · 10+ downloads by one user (bulk exfiltration) · privileged changes (role changes, disabled accounts).
+</div>
+{% endblock %}

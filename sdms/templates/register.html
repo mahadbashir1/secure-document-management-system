@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Register{% endblock %}
+{% block content %}
+<div class="card narrow">
+  <h1>Create an account</h1>
+  <p class="sub">An X25519 encryption key pair and an Ed25519 signing key pair are generated for you. The private keys are stored only in encrypted form.</p>
+  {% if error %}<div class="flash error">{{ error }}</div>{% endif %}
+  <form method="post" action="{{ url_for('auth.register') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="username">Username</label>
+    <input id="username" name="username" type="text" value="{{ username or '' }}" required pattern="[A-Za-z0-9_.\-]{3,32}" autocomplete="username">
+    <div class="hint">3–32 characters: letters, digits, dot, underscore or hyphen.</div>
+    <label for="password">Password</label>
+    <input id="password" name="password" type="password" required minlength="10" autocomplete="new-password">
+    <div class="hint">At least 10 characters. Common passwords and passwords containing your username are rejected.</div>
+    <label for="confirm">Confirm password</label>
+    <input id="confirm" name="confirm" type="password" required minlength="10" autocomplete="new-password">
+    <button class="btn block" type="submit">Create account</button>
+  </form>
+  <p class="small muted mt">Already registered? <a href="{{ url_for('auth.login') }}">Sign in</a></p>
+</div>
+{% endblock %}

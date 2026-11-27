@@ -1,0 +1,7 @@
+<div class="subnav">
+  <a href="{{ url_for('admin.users') }}" class="{{ 'active' if request.endpoint == 'admin.users' }}">Users</a>
+  <a href="{{ url_for('admin.audit_log') }}" class="{{ 'active' if request.endpoint == 'admin.audit_log' }}">Audit log</a>
+  <a href="{{ url_for('admin.audit_verify') }}" class="{{ 'active' if request.endpoint == 'admin.audit_verify' }}">Verify audit chain</a>
+  <a href="{{ url_for('admin.alerts') }}" class="{{ 'active' if request.endpoint == 'admin.alerts' }}">Suspicious activity</a>
+  <a href="{{ url_for('admin.integrity') }}" class="{{ 'active' if request.endpoint == 'admin.integrity' }}">Storage integrity scan</a>
+</div>

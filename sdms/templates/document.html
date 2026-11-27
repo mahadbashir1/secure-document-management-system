@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+{% block title %}{{ meta.title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ meta.title }}</h1>
+    <p class="sub">Your role: <span class="badge {{ role }}">{{ role }}</span> · Owner: {{ owner_name }}</p>
+  </div>
+  <div class="actions">
+    {% if 'download' in allowed %}<a class="btn" href="{{ url_for('docs.download', doc_id=doc.id) }}">Download</a>{% endif %}
+    {% if previewable and 'read' in allowed %}<a class="btn secondary" href="{{ url_for('docs.preview', doc_id=doc.id) }}">Preview</a>{% endif %}
+    {% if 'verify' in allowed %}<a class="btn secondary" href="{{ url_for('docs.verify', doc_id=doc.id) }}">Verify integrity</a>{% endif %}
+  </div>
+</div>
+
+<div class="grid">
+  <div class="stack">
+    <div class="card">
+      <h2>Details</h2>
+      <dl class="meta">
+        <dt>Document ID</dt><dd class="mono">{{ doc.id }}</dd>
+        <dt>File name</dt><dd class="mono">{{ meta.filename }}</dd>
+        <dt>Type</dt><dd>{{ meta.mime }}</dd>
+        <dt>Size</dt><dd>{{ meta.size|filesize }}</dd>
+        {% if meta.description %}<dt>Description</dt><dd>{{ meta.description }}</dd>{% endif %}
+        <dt>Current version</dt><dd>v{{ doc.current_version }}</dd>
+        <dt>Key generation</dt><dd>{{ doc.key_version }}{% if doc.rekey_pending %} <span class="badge medium">re-key pending</span>{% endif %}</dd>
+        <dt>Created</dt><dd>{{ doc.created_at|dt }}</dd>
+        <dt>Updated</dt><dd>{{ doc.updated_at|dt }}</dd>
+      </dl>
+    </div>
+
+    <div class="card">
+      <h2>Versions</h2>
+      <table>
+        <thead><tr><th>Ver.</th><th>Author</th><th>Signed by</th><th>Ciphertext SHA-256</th><th>Stored</th><th></th></tr></thead>
+        <tbody>
+        {% for v in versions %}
+          <tr>
+            <td>v{{ v.version }}</td>
+            <td>{{ v.author_name }}</td>
+            <td>{{ v.signer_name }}</td>
+            <td class="mono" title="{{ v.ct_sha256 }}">{{ v.ct_sha256[:16] }}…</td>
+            <td class="nowrap">{{ v.created_at|dt }}</td>
+            <td>{% if 'download' in allowed %}<a href="{{ url_for('docs.download', doc_id=doc.id, version=v.version) }}">download</a>{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if role == 'owner' %}
+    <div class="card">
+      <h2>Sharing</h2>
+      {% if grants %}
+      <table>
+        <thead><tr><th>User</th><th>Role</th><th>Granted</th><th>Expires</th><th></th></tr></thead>
+        <tbody>
+        {% for gr in grants %}
+          <tr>
+            <td>{{ gr.username }}</td>
+            <td><span class="badge {{ gr.role }}">{{ gr.role }}</span></td>
+            <td class="nowrap">{{ gr.granted_at|dt }}</td>
+            <td class="nowrap">{{ gr.expires_at|dt if gr.expires_at else 'never' }}</td>
+            <td>
+              <form method="post" action="{{ url_for('docs.revoke', doc_id=doc.id) }}" class="inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="user_id" value="{{ gr.user_id }}">
+                <button class="btn danger small" type="submit">Revoke</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}<p class="empty">Only you can access this document.</p>{% endif %}
+
+      <form method="post" action="{{ url_for('docs.share', doc_id=doc.id) }}" class="mt">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="row">
+          <div><label for="share_user">Username</label><input id="share_user" name="username" type="text" required></div>
+          <div><label for="share_role">Role</label>
+            <select id="share_role" name="role"><option value="viewer">viewer (read only)</option><option value="editor">editor (read + new versions)</option></select></div>
+          <div><label for="share_exp">Expires in (days)</label><input id="share_exp" name="expires_days" type="number" min="1" max="365" placeholder="never"></div>
+          <div><button class="btn" type="submit">Grant access</button></div>
+        </div>
+      </form>
+      {% if revoked %}
+      <h3 class="mt">Recent revocations</h3>
+      <table>
+        <tbody>
+        {% for r in revoked %}
+          <tr><td>{{ r.username }}</td><td><span class="badge {{ r.role }}">{{ r.role }}</span></td><td>{{ r.reason }}</td><td class="nowrap">{{ r.revoked_at|dt }}</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="stack">
+    {% if 'upload_version' in allowed %}
+    <div class="card">
+      <h2>Upload new version</h2>
+      <form method="post" action="{{ url_for('docs.new_version', doc_id=doc.id) }}" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input name="file" type="file" required>
+        <button class="btn mt" type="submit">Encrypt and add version</button>
+      </form>
+      <p class="hint">The new version is signed with your own key.</p>
+    </div>
+    {% endif %}
+
+    {% if role == 'owner' %}
+    <div class="card">
+      <h2>Key management</h2>
+      <p class="small muted">Re-encrypt every version under a new document key and re-wrap it for current holders only. Revocation does this automatically.</p>
+      <form method="post" action="{{ url_for('docs.rotate', doc_id=doc.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn secondary" type="submit">Rotate document key</button>
+      </form>
+    </div>
+    <div class="card">
+      <h2>Delete document</h2>
+      <p class="small muted">All wrapped keys are destroyed (crypto-shredding) and the ciphertext is overwritten. The audit trail is kept.</p>
+      <form method="post" action="{{ url_for('docs.delete', doc_id=doc.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label class="check"><input type="checkbox" name="confirm" value="yes" required> I understand this cannot be undone</label>
+        <button class="btn danger mt" type="submit">Delete permanently</button>
+      </form>
+    </div>
+    {% else %}
+    <div class="card">
+      <h2>Your access</h2>
+      <p class="small">As <strong>{{ role }}</strong> you may: {{ allowed|sort|join(', ') }}.</p>
+      <p class="small muted">Only the owner can share, revoke, rotate keys or delete. Those operations are refused by the server even if requested directly.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
