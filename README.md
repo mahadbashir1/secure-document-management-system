@@ -96,19 +96,6 @@ pytest output in [`docs/evidence/pytest_output.txt`](docs/evidence/pytest_output
 | 6 | Revocation | immediate 404 in an open session; document re-keyed so a retained key is useless; alert raised |
 | 7 | Audit tampering | UPDATE/DELETE blocked by triggers; after bypass, edits, deletions and truncation detected |
 
-## Editing the diagrams
-
-Every diagram in the report has an editable Graphviz source next to its PNG in
-`docs/diagrams/` (`architecture`, `trust_boundaries`, `key_hierarchy`, `er_diagram`,
-`upload_flow`, `revocation_flow`). Edit the `.dot` text file, then re-render:
-
-```bash
-dot -Tpng -Gdpi=170 docs/diagrams/architecture.dot -o docs/diagrams/architecture.png
-```
-
-Graphviz is available from graphviz.org (or `apt install graphviz` / `brew install graphviz`);
-the `.dot` files can also be pasted into any online Graphviz viewer for a live preview.
-
 ## Project layout
 
 ```
@@ -125,7 +112,7 @@ sdms/                 application package
   schema.sql          database schema with append-only triggers
 scripts/              seed_demo.py, attack_demo.py, capture_screenshots.py
 tests/                pytest suite (test_scenarios.py = Part 3 scenarios)
-docs/diagrams/        architecture, trust boundaries, key hierarchy, ER, flows (Graphviz sources + PNG)
+docs/diagrams/        architecture, trust boundaries, key hierarchy, ER, flows (draw.io files + PNG)
 docs/screenshots/     demonstration screenshots
 docs/evidence/        test and attack-demo transcripts
 sample_data/          fictional test documents
@@ -149,7 +136,7 @@ sample_data/          fictional test documents
 * [pyca/cryptography](https://cryptography.io/) — AES-GCM, Ed25519, HKDF (Apache-2.0 / BSD)
 * [PyNaCl](https://pynacl.readthedocs.io/) / libsodium — sealed boxes (Apache-2.0 / ISC)
 * [argon2-cffi](https://argon2-cffi.readthedocs.io/) — Argon2id (MIT)
-* [pytest](https://pytest.org/), [requests](https://requests.readthedocs.io/), [Playwright](https://playwright.dev/python/), Graphviz — testing, demo and documentation tooling
+* [pytest](https://pytest.org/), [requests](https://requests.readthedocs.io/), [Playwright](https://playwright.dev/python/), draw.io — testing, demo and documentation tooling
 
 No cryptographic algorithm is implemented in this repository; `sdms/crypto.py` only selects
 parameters and calls the libraries above.
