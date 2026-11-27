@@ -96,6 +96,19 @@ pytest output in [`docs/evidence/pytest_output.txt`](docs/evidence/pytest_output
 | 6 | Revocation | immediate 404 in an open session; document re-keyed so a retained key is useless; alert raised |
 | 7 | Audit tampering | UPDATE/DELETE blocked by triggers; after bypass, edits, deletions and truncation detected |
 
+## Editing the diagrams
+
+Every diagram in the report has an editable Graphviz source next to its PNG in
+`docs/diagrams/` (`architecture`, `trust_boundaries`, `key_hierarchy`, `er_diagram`,
+`upload_flow`, `revocation_flow`). Edit the `.dot` text file, then re-render:
+
+```bash
+dot -Tpng -Gdpi=170 docs/diagrams/architecture.dot -o docs/diagrams/architecture.png
+```
+
+Graphviz is available from graphviz.org (or `apt install graphviz` / `brew install graphviz`);
+the `.dot` files can also be pasted into any online Graphviz viewer for a live preview.
+
 ## Project layout
 
 ```
